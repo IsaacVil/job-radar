@@ -13,7 +13,6 @@ from crawlers.radancy_crawler import run_crawler_for_radancy
 
 CRAWLERS = [
     run_crawler_for_amazon,
-    run_crawler_for_microsoft,
     run_crawler_for_intel,
     run_crawler_for_pg,
     run_crawler_for_ibm
@@ -46,6 +45,13 @@ def check_new_job(receiverEmail=None):
             asyncio.run(run_crawler(company, receiverEmail))
         except Exception as error:
             print(f"{company} crawler failed: {error}")
+
+    # Microsoft goes last: when its API rate limits, it keeps retrying for a few minutes,
+    # and that wait must not hold back the notifications of every other company
+    try:
+        asyncio.run(run_crawler_for_microsoft(receiverEmail))
+    except Exception as error:
+        print(f"run_crawler_for_microsoft failed: {error}")
 
 
 if __name__ == "__main__":

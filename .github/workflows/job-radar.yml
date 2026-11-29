@@ -21,7 +21,7 @@ jobs:
     if: github.event.repository.private == false
 
     runs-on: ubuntu-latest # A standard runner. Larger runners are billed even on public repos.
-    timeout-minutes: 10 # A hard ceiling, so a hung crawler can never burn time indefinitely
+    timeout-minutes: 20 # A hard ceiling, so a hung crawler can never burn time. Leaves room for Microsoft's retries
 
     defaults:
       run:

@@ -31,7 +31,8 @@ def job_link(search, position, job_id):
     return f"https://{search['host']}{position.get('positionUrl', '')}"
 
 
-def fetch_jobs(company, search, country):
+def fetch_jobs(company, search, country, search_page=search_jobs):
+    """search_page(search, country, start) returns one page of results. Microsoft passes its own, with retries."""
     # Eightfold calls its categories "departments" and returns one per posting
     categories = [category.lower() for category in search.get("categories", [])]
     keywords = search.get("title_keywords", [])
@@ -45,7 +46,7 @@ def fetch_jobs(company, search, country):
     max_jobs = search.get("max_jobs", 100)
 
     while total is None or (start < total and start < max_jobs):
-        data = search_jobs(search, country, start)
+        data = search_page(search, country, start)
         total = data.get("count", 0)
         positions = data.get("positions", [])
         if not positions:

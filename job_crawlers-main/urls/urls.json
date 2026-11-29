@@ -19,6 +19,22 @@
                     "Project/Program/Product Management--Technology",
                     "Operations, IT, & Support Engineering"
                 ]
+            },
+            {
+                "country_code": "CRI",
+                "base_query": "",
+                "result_limit": 100,
+                "title_keywords": [
+                    "intern",
+                    "interns",
+                    "internship",
+                    "internships",
+                    "pasantía",
+                    "pasantia",
+                    "pasante",
+                    "practicante",
+                    "co-op"
+                ]
             }
         ],
         "Microsoft": [
@@ -38,6 +54,17 @@
                     "Technical Support",
                     "Program Management",
                     "Product Management"
+                ],
+                "include_title_keywords": [
+                    "intern",
+                    "interns",
+                    "internship",
+                    "internships",
+                    "pasantía",
+                    "pasantia",
+                    "pasante",
+                    "practicante",
+                    "co-op"
                 ]
             }
         ],

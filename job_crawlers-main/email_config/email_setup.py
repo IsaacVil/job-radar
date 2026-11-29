@@ -4,7 +4,7 @@ from email.header import Header
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-from notifications.labels import label_title
+from notifications.labels import label_batch, label_title, sort_by_tier
 
 # Gmail account the alerts are sent from. JOB_RADAR_EMAIL_PASSWORD must be a Google app password,
 # not the account password. JOB_RADAR_DEFAULT_RECEIVER is used when no email comes from the frontend.
@@ -22,8 +22,9 @@ def send_email(job_details_list, receiverEmail=None):
         print("No sender credentials, skipping the notification. Set JOB_RADAR_EMAIL and JOB_RADAR_EMAIL_PASSWORD.")
         return
 
+    job_details_list = sort_by_tier(job_details_list)
     company = job_details_list[0]['company']
-    subject = label_title({"company": company, "title": f"New {company} Job Posting"})
+    subject = label_batch(job_details_list, f"New {company} Job Posting")
 
     # Concatenate job details for all jobs into a single string
     body = ""

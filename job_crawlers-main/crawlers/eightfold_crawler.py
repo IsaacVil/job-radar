@@ -35,6 +35,8 @@ def fetch_jobs(company, search, country):
     # Eightfold calls its categories "departments" and returns one per posting
     categories = [category.lower() for category in search.get("categories", [])]
     keywords = search.get("title_keywords", [])
+    # Titles that are kept whatever their category, e.g. internships, which are posted in any department
+    include_keywords = search.get("include_title_keywords", [])
 
     jobs = []
     dropped = {}
@@ -56,12 +58,14 @@ def fetch_jobs(company, search, country):
                 continue
 
             department = position.get("department") or "?"
-            if categories and department.lower() not in categories:
-                dropped[department] = dropped.get(department, 0) + 1
-                continue
-            if not matches_title_keywords(position.get("name"), keywords):
-                dropped[department] = dropped.get(department, 0) + 1
-                continue
+            always_keep = include_keywords and matches_title_keywords(position.get("name"), include_keywords)
+            if not always_keep:
+                if categories and department.lower() not in categories:
+                    dropped[department] = dropped.get(department, 0) + 1
+                    continue
+                if not matches_title_keywords(position.get("name"), keywords):
+                    dropped[department] = dropped.get(department, 0) + 1
+                    continue
 
             job_id = position.get("displayJobId") or position.get("id")
             jobs.append({

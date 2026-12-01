@@ -220,20 +220,49 @@
                     "Technical",
                     "Engineering Services"
                 ]
+            },
+            {
+                "tenant": "hp.wd5",
+                "site": "hp/ExternalCareerSite",
+                "search_text": "",
+                "max_jobs": 100,
+                "title_keywords": [
+                    "software",
+                    "developer",
+                    "programmer",
+                    "data",
+                    "IT",
+                    "cloud",
+                    "cyber",
+                    "cybersecurity",
+                    "security",
+                    "automation",
+                    "analytics",
+                    "digital",
+                    "technology",
+                    "technical support",
+                    "firmware",
+                    "embedded",
+                    "AI",
+                    "machine learning",
+                    "network",
+                    "QA"
+                ]
             }
         ],
         "Moody's": [
             {
                 "host": "careers.moodys.com",
                 "categories": [
-                    "Engineering & Technology",
-                    "Product Development"
+                    "Technology, Engineering & AI",
+                    "Product Management & Strategy"
                 ]
             },
             {
                 "host": "careers.moodys.com",
                 "categories": [
-                    "Students & Early Careers"
+                    "Early Career Opportunities & Programs",
+                    "Data, Analytics & Research"
                 ],
                 "title_keywords": [
                     "software",

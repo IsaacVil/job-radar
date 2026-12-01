@@ -1,15 +1,17 @@
 import asyncio
-
-import requests
+import os
 
 from crawlers.common import get_country, get_searches, matches_title_keywords, publish_new_jobs
+from crawlers.http_retry import RetryingSession
 
 HEADERS = {
     "Content-Type": "application/json",
-    "Accept": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+    "Accept": "application/json"
 }
 PAGE_SIZE = 20  # Workday caps every page of its search API at 20 postings
+# Workday rate limits GitHub's runners in most cron runs, so every company keeps retrying this long.
+# Seven companies share it, which the workflow's timeout leaves room for.
+RETRY_BUDGET_SECONDS = int(os.environ.get("WORKDAY_RETRY_BUDGET", 90))
 
 
 def api_url(search):
@@ -21,16 +23,14 @@ def job_url(search, external_path):
     return f"https://{search['tenant']}.myworkdayjobs.com/en-US/{site_name}{external_path}"
 
 
-def search_jobs(search, applied_facets, search_text, offset):
+def search_jobs(client, search, applied_facets, search_text, offset):
     payload = {
         "appliedFacets": applied_facets,
         "limit": PAGE_SIZE,
         "offset": offset,
         "searchText": search_text
     }
-    response = requests.post(api_url(search), json=payload, headers=HEADERS, timeout=30)
-    response.raise_for_status()
-    return response.json()
+    return client.request_json("POST", api_url(search), json=payload, headers=HEADERS)
 
 
 def matches_country(descriptor, country):
@@ -61,8 +61,8 @@ def find_facets(node, matches, parameter=None, found=None):
     return found
 
 
-def fetch_jobs(company, search, country):
-    facets = search_jobs(search, {}, "", 0).get("facets", [])
+def fetch_jobs(client, company, search, country):
+    facets = search_jobs(client, search, {}, "", 0).get("facets", [])
     categories = search.get("categories", [])
     keywords = search.get("title_keywords", [])
 
@@ -89,7 +89,7 @@ def fetch_jobs(company, search, country):
     max_jobs = search.get("max_jobs", 100)
 
     while total is None or (offset < total and offset < max_jobs):
-        page = search_jobs(search, applied_facets, search_text, offset)
+        page = search_jobs(client, search, applied_facets, search_text, offset)
         total = page.get("total", 0)
         postings = page.get("jobPostings", [])
         if not postings:
@@ -126,17 +126,25 @@ def fetch_jobs(company, search, country):
 async def run_crawler_for_workday(company, receiverEmail=None):
     country = get_country()
     searches = get_searches(company)
-    results = await asyncio.gather(
-        *(asyncio.to_thread(fetch_jobs, company, search, country) for search in searches),
-        return_exceptions=True
+    if not searches:
+        return []
+
+    # One session per company, opened on its careers page like a browser, and one search at a time:
+    # firing them all in parallel is exactly what trips Workday's rate limit
+    first = searches[0]
+    client = RetryingSession(
+        company, RETRY_BUDGET_SECONDS,
+        warmup_url=f"https://{first['tenant']}.myworkdayjobs.com/en-US/{first['site'].split('/')[-1]}"
     )
 
     all_jobs = []
-    for search, result in zip(searches, results):
-        if isinstance(result, Exception):
-            print(f"{company}: search {search} failed: {result}")
+    for search in searches:
+        try:
+            jobs = await asyncio.to_thread(fetch_jobs, client, company, search, country)
+        except Exception as error:
+            print(f"{company}: search {search.get('categories') or search.get('title_keywords')} failed: {error}")
             continue
-        all_jobs.extend(result)
-        publish_new_jobs(company, result, receiverEmail)
+        all_jobs.extend(jobs)
+        publish_new_jobs(company, jobs, receiverEmail)
 
     return all_jobs
